@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kraal to $20 Million</title>
+<meta name="claude:search" content="A goat farming simulator set in Zimbabwe. You play an employed lab technician who buys land, grows maize and soya beans, keeps local goats and tracks accounts, aiming for a $20 million net worth.">
+<style>
+:root{box-sizing:border-box;--bg:#eef0e6;--card:#fff;--ink:#1f2a1c;--mut:#5d6857;--acc:#2f6b3a;--on:#fff;--line:#cfd5c3;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151a13;--card:#1f261c;--ink:#e8ecdf;--mut:#a3ad99;--acc:#8fcf7f;--on:#10200d;--line:#37412f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151a13;--card:#1f261c;--ink:#e8ecdf;--mut:#a3ad99;--acc:#8fcf7f;--on:#10200d;--line:#37412f;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}h1{margin:0;font:700 28px Georgia,serif}h2{font:700 18px Georgia,serif;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px}
+button{font:inherit;padding:9px 11px;margin:3px 2px;border-radius:6px;border:1px solid var(--acc);background:none;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);color:var(--on);font-weight:700}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.g b{float:right}
+progress{width:100%;accent-color:var(--acc)}small,.m{color:var(--mut)}input[type=range]{width:100%}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}td,th{padding:4px;border-bottom:1px solid var(--line)}
+</style></head><body><main>
+<h1>Kraal to $20 Million</h1>
+<p class="m">You’re a lab technician earning $500 a month, saving $200 of it for the farm. You start alone, with maize, soya beans and local goats. After 10 years or so, when the farm earns more than your salary, you retire and live on it.</p>
+<section><h2 id="date"></h2><div id="net"></div><progress id="bar" max="20000000"></progress><div class="g" id="stats"></div>
+<button class="go" data-a="w">Next week</button><button class="go" data-a="m">Next month</button><button class="go" data-a="y">Next year</button><button data-a="g">Run to goal</button><br><label><input type="checkbox" id="pilot"> Autopilot: buys land, goats and upgrades and runs health care for fast growth</label><div id="msg" aria-live="polite"></div></section>
+<section><h2>Land, sheds and security</h2><div id="build"></div>
+<label><input type="checkbox" id="auto"> Auto-build sheds as the herd grows</label></section>
+<section><h2>Fields</h2><div id="fields"></div>
+<label>Share of land under crops: <b id="cv"></b><input type="range" id="crop" min="0" max="80" step="5"></label>
+<label>Crop land planted to maize (rest is soya): <b id="mv"></b><input type="range" id="mz" min="0" max="100" step="5"></label><label><input type="checkbox" id="rent"> Rent fields for the feed I’m short of ($60 rent plus $120 seed per ha each season)</label></section>
+<section><h2>Goats</h2><div id="goats"></div></section>
+<section><h2>Vaccines and drugs</h2><div id="health"></div><details><summary>Medicine shelf</summary><p><small>Common examples, not every product. A vet and the label decide the drug, dose and withdrawal period.</small></p><ul><li>Vaccines: pulpy kidney, pasteurellosis, tetanus, anthrax, heartwater (blood vaccine, vet only)</li><li>Dewormers: albendazole, fenbendazole, levamisole, ivermectin, closantel</li><li>Antibiotics: oxytetracycline, penicillin-streptomycin, sulfonamides</li><li>Coccidiosis: amprolium, toltrazuril</li><li>Ticks: amitraz dip, deltamethrin pour-on</li><li>Support: vitamins A, D and E, B complex, calcium, oral electrolytes, wound spray</li></ul></details></section>
+<section><h2>Grazing layout</h2><div id="graze"></div></section>
+<section><h2>Grow the business</h2><div id="up"></div></section>
+<section><h2>Accounts by year</h2><table id="acc"></table><h2 style="margin-top:10px">Recent entries</h2><div id="log"></div></section>
+<button data-a="reset">Start a new game</button>
+<p><small>All prices and yields are simplified game values, not farm advice.</small></p>
+</main><script>
+const $=i=>document.getElementById(i),f=n=>'$'+Math.round(n).toLocaleString('en-US');
+const KEY='kraal20m-salary',MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fresh=()=>({t:0,cash:0,land:0,sheds:0,sec:0,does:0,bucks:0,kids:[0,0,0,0,0,0,0,0],maize:0,soy:0,crop:30,mz:70,planted:null,up:{},led:{},log:[],auto:true,won:false,ask:false});
+let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const SEC=[['No security',0,0,.04],['Thorn and wire fence',800,0,.02],['Fence and guard dogs',2500,40,.008],['Night guards and cameras',20000,600,.001]];
+const UP={bore:['Borehole and irrigation',15000,'Doubles harvests and prevents drought loss'],stud:['Stud breeding from your best local goats',8000,'25% better prices'],but:['Butchery and cold room',60000,'Goat sales earn 80% more'],exp:['Export abattoir',600000,'Goat sales double again (needs butchery)']};
+const HP={vac:['Clostridial, pasteurella and anthrax vaccines',.08,.02,.12,'Disease outbreak'],worm:['Deworming programme',.08,.06,.05,'Worms'],tick:['Tick dipping and heartwater control',.1,.04,.1,'Heartwater'],vet:['Vet kit: antibiotics and coccidiosis drugs',.07,.05,.04,'Infections']};
+const GZ=[['Open grazing',0,10],['4-paddock rotation',1500,14],['8-paddock cell grazing with browse trees',12000,20]];
+const graze=()=>Math.floor(S.land*(1-S.crop/100)*GZ[S.gz||0][2]);
+const dc=()=>20;
+function pilot(){S.auto=true;S.crop=40;S.mz=70;S.hp={vac:1,worm:1,tick:1,vet:1};
+const res=300+herd()*3,ok=c=>S.cash-c>=res;
+for(const[k,min]of[['bore',80],['stud',50],['but',250],['exp',2000]])if(!S.up[k]&&herd()>=min&&ok(UP[k][1])){money(-UP[k][1],UP[k][0]);S.up[k]=1}
+const st=herd()>1000?3:herd()>150?2:herd()>30?1:0;if(S.sec<st&&ok(SEC[S.sec+1][1])){money(-SEC[S.sec+1][1],'Security upgrade');S.sec++}
+const g=GZ[(S.gz||0)+1];if(g&&herd()>(S.gz?300:40)&&ok(g[1])){money(-g[1],g[0]);S.gz=(S.gz||0)+1}
+if(graze()-herd()<herd()*.15+20){const ha=Math.min(Math.floor((S.cash-res)/300),Math.ceil((herd()*.2+20)/(.6*GZ[S.gz||0][2])));if(ha>0){money(-ha*300,'Bought land');S.land+=ha}}
+if(herd()<150&&graze()-herd()>=5){if(herd()+5>S.sheds*30&&ok(600)){money(-600,'Built shed');S.sheds++}if(herd()+5<=S.sheds*30){if(!S.bucks&&ok(dc())){money(-dc(),'Bought buck');S.bucks++}if(ok(dc()*5)){money(-dc()*5,'Bought does');S.does+=5}}}}
+const year=()=>2027+Math.floor((S.t+9)/12),mon=()=>(S.t+9)%12;
+const herd=()=>S.does+S.bucks+S.kids.reduce((a,b)=>a+b,0);
+const net=()=>price()-7;
+const price=()=>45*(S.up.stud?1.25:1)*(S.up.but?1.8:1)*(S.up.exp?2:1);
+const cap=()=>Math.min(S.sheds*30,graze());
+const worth=()=>S.cash+S.land*300+S.sheds*500+herd()*net()+S.maize*250+S.soy*450+Object.keys(S.up).reduce((a,k)=>a+UP[k][1]*1.5,0);
+function money(v,what){if(!v)return;S.cash+=v;const y=S.led[year()]??={in:0,out:0};v>0?y.in+=v:y.out-=v;if(/^(Sold|Bought feed|Vaccines|Wages|Security$|Seed|Rented)/.test(what))y.op=(y.op||0)+v;S.log.unshift(MN[mon()].slice(0,3)+' '+year()+': '+what+' '+(v>0?'+':'−')+f(Math.abs(v)));S.log.length=Math.min(S.log.length,8)}
+const say=m=>$('msg').textContent=m;
+function pay(c,what){if(S.cash<c){say('You need '+f(c)+' for that. You have '+f(S.cash)+'.');return false}money(-c,what);return true}
+function month(){
+S.t++;S.w=0;S.bought=0;const m=mon();if(!S.retired){const last=S.led[year()-1];if(S.t>=120&&last&&last.op>=6000){S.retired=S.t;say('The farm now out-earns your salary. You have retired from the lab after '+(S.t/12).toFixed(1)+' years.')}else money(200,'Salary savings')}if(S.pilot)pilot();
+if(m==10){let h=Math.floor(S.land*S.crop/100*10)/10;const mz=S.mz/100,y=(mz*3+(1-mz)*1.6)*(S.up.bore?2:1);if(h&&S.cash>=h*120)money(-h*120,'Seed and fertiliser');else{if(h)say('Not enough cash to plant your own land.');h=0}
+let r=S.rent===false?0:Math.max(0,Math.ceil((herd()*.06-S.maize-S.soy)/y-h));r=Math.min(r,Math.max(0,Math.floor(S.cash/180)));if(r){money(-r*60,'Rented '+r+' ha');money(-r*120,'Seed for rented fields')}if(h+r)S.planted={h:h+r,mz}}
+if(m==3&&S.planted){const p=S.planted,dry=!S.up.bore&&Math.random()<.2,k=(S.up.bore?2:1)*(dry?.45:1);S.maize+=p.h*p.mz*3*k;S.soy+=p.h*(1-p.mz)*1.6*k;S.planted=null;say(dry?'Drought cut the harvest.':'Harvest is in.')}
+const n=herd();let fed=1;
+if(n){const need=n*.004,a=Math.min(S.maize,need*.7),b=Math.min(S.soy,need*.3);S.maize-=a;S.soy-=b;const c=(need*.7-a)*320+(need*.3-b)*600;if(c>0){if(S.cash>=c)money(-c,'Bought feed');else{fed=0;say('No money for feed. Goats are dying.')}}}
+const hands=Math.max(0,Math.ceil(Math.max(n/150,S.land/25))-1);money(-hands*80,'Wages');money(-SEC[S.sec][2],'Security');
+let lose=(fed?.003:.08)+(Math.random()<.25?SEC[S.sec][3]*4:0);let care=0;
+for(const[k,h]of Object.entries(HP)){if((S.hp||{})[k])care+=n*h[1];else if(n&&Math.random()<h[2]){lose+=h[3];say(h[4]+' hit the herd.')}}money(-care,'Vaccines and drugs');
+const cut=x=>{const l=x*lose;return x-Math.floor(l)-(Math.random()<l%1?1:0)};
+S.does=cut(S.does);S.bucks=cut(S.bucks);S.kids=S.kids.map(cut);
+const grown=S.kids.pop();const fem=Math.round(grown/2*.8);S.does+=fem;let sell=grown-fem;
+let born=S.bucks&&fed&&(m==4||m==10)?S.does*Math.min(1,S.bucks*30/(S.does||1))*2:0;
+S.kids.unshift(Math.floor(born)+(Math.random()<born%1?1:0));
+if(S.bucks&&S.does>S.bucks*30&&sell){const k=Math.min(sell,Math.ceil(S.does/30)-S.bucks);S.bucks+=k;sell-=k}
+if(S.auto){while(herd()>S.sheds*30&&S.sheds*30<graze()&&S.cash>=600){money(-600,'Built shed');S.sheds++}}
+const extra=Math.min(S.does,Math.max(0,herd()-sell-cap()));S.does-=extra;sell+=extra;
+money(sell*net(),'Sold '+sell+' goats');
+if(!S.won&&worth()>=2e7){S.won=true;say('You reached a $20 million net worth after '+(S.t/12).toFixed(1)+' years.')}
+}
+const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>';
+function draw(){
+$('date').textContent=MN[mon()]+' '+year()+', week '+((S.w||0)+1)+' (year '+(Math.floor(S.t/12)+1)+' on the farm). '+(S.retired?'Retired, living off the farm.':'Still employed, saving $200 a month.');$('pilot').checked=!!S.pilot;
+$('health').innerHTML=Object.entries(HP).map(([k,h])=>'<label style="display:block"><input type="checkbox" data-h="'+k+'"'+((S.hp||{})[k]?' checked':'')+'> '+h[0]+' ($'+h[1].toFixed(2)+' per goat a month)</label>').join('');
+$('graze').innerHTML=GZ.map((g,i)=>'<p>'+(i<=(S.gz||0)?'<b>'+g[0]+'</b>'+(i==(S.gz||0)?' (in use)':''):i==(S.gz||0)+1?btn('z',g[0]+', '+f(g[1])):g[0])+'<br><small>'+g[2]+' goats per grazing hectare</small></p>').join('');$('net').textContent='Net worth '+f(worth())+' of $20,000,000';$('bar').value=worth();
+$('stats').innerHTML=[['Cash',f(S.cash)],['Goats',herd().toLocaleString('en-US')],['Breeding does',S.does],['Bucks',S.bucks],['Young',herd()-S.does-S.bucks],['Room for',cap()],['Maize',S.maize.toFixed(1)+' t'],['Soya',S.soy.toFixed(1)+' t']].map(x=>'<div>'+x[0]+'<b>'+x[1]+'</b></div>').join('');
+const s=SEC[S.sec+1];
+$('build').innerHTML='<p>'+S.land+' ha, '+S.sheds+' sheds (30 goats each), '+SEC[S.sec][0].toLowerCase()+'.</p>'+[1,10,100].map(n=>btn('l'+n,'Buy '+n+' ha, '+f(n*300))).join('')+btn('s1','Build shed, $600')+btn('s10','Build 10 sheds, $6,000')+(s?btn('sec','Add '+s[0].toLowerCase()+', '+f(s[1])+(s[2]?' + '+f(s[2])+'/month':'')):'');
+$('fields').innerHTML='<p class="m">Planting is in November ($120 per ha). Harvest is in April. '+(S.planted?'A crop of '+S.planted.h+' ha is growing.':'Nothing is growing now.')+'</p>';
+$('cv').textContent=S.crop+'%';$('mv').textContent=S.mz+'%';$('crop').value=S.crop;$('mz').value=S.mz;$('auto').checked=S.auto;$('rent').checked=S.rent!==false;
+$('goats').innerHTML='<p class="m">Mashona and Matebele goats. One buck serves 30 does. Does have twins twice a year, and you keep 8 in 10 grown females. Young males are sold once grown ('+f(price())+' less $7 transport, roadblocks and clearance = '+f(net())+' each), as is any stock you have no room for.</p>'+btn('d5','Buy 5 Mashona does, '+f(dc()*5))+btn('d50','Buy 50 does, '+f(dc()*50))+btn('b1','Buy Matebele buck, '+f(dc()))+btn('sell','Sell 10 does');
+$('up').innerHTML=Object.entries(UP).map(([k,u])=>'<p>'+(S.up[k]?'<b>'+u[0]+'</b> (owned)':btn('u'+k,u[0]+', '+f(u[1])))+'<br><small>'+u[2]+'</small></p>').join('');
+$('acc').innerHTML='<tr><th>Year</th><th>Income</th><th>Spending</th><th>Farm profit</th></tr>'+Object.entries(S.led).reverse().slice(0,10).map(([y,v])=>'<tr><td>'+y+'</td><td>'+f(v.in)+'</td><td>'+f(v.out)+'</td><td>'+((v.op||0)<0?'−':'')+f(Math.abs(v.op||0))+'</td></tr>').join('');
+$('log').innerHTML=S.log.map(x=>'<div><small>'+x+'</small></div>').join('')||'<small>No entries yet. Buy land, a shed, then goats.</small>';
+try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+document.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;say('');const n=+a.slice(1);
+if(a=='w'){S.w=(S.w||0)+1;if(S.w>=4)month()}else if(a=='m')month();else if(a=='y'){for(let i=0;i<12;i++)month()}
+else if(a=='g'){S.pilot=true;let i=0;while(worth()<2e7&&i++<1200)month();say(worth()>=2e7?'Goal reached after '+(S.t/12).toFixed(1)+' years on the farm.':'Not there after 100 more years.')}
+else if(a=='z'){const g=GZ[(S.gz||0)+1];if(pay(g[1],g[0]))S.gz=(S.gz||0)+1}
+else if(a=='reset'){if(S.ask){S=fresh()}else{S.ask=true;say('Press “Start a new game” again to erase this farm.');$('msg').scrollIntoView();draw();return}}
+else if(a=='sec'){if(pay(SEC[S.sec+1][1],'Security upgrade'))S.sec++}
+else if(a=='sell'){const k=Math.min(10,S.does);S.does-=k;money(k*net(),'Sold '+k+' does')}
+else if(a[0]=='u'){const k=a.slice(1);if(k=='exp'&&!S.up.but)say('Build the butchery first.');else if(pay(UP[k][1],UP[k][0]))S.up[k]=1}
+else if(a[0]=='l'){if(pay(n*300,'Bought land'))S.land+=n}
+else if(a[0]=='s'){if(pay(n*600,'Built sheds'))S.sheds+=n}
+else{const c=a[0]=='d'?n*dc():dc();if(a[0]=='d'&&(S.bought||0)+n>50)say('Sellers can supply only 50 does a month.');else if(herd()+n>cap())say('No room. Buy grazing land and build sheds first.');else if(pay(c,'Bought goats'))a[0]=='d'?(S.does+=n,S.bought=(S.bought||0)+n):S.bucks+=n}
+S.ask=false;draw()});
+document.addEventListener('change',e=>{const k=e.target.dataset.h;if(k){(S.hp??={})[k]=e.target.checked;draw()}else if(e.target.id=='rent'){S.rent=e.target.checked;draw()}else if(e.target.id=='pilot'){S.pilot=e.target.checked;draw()}});
+$('crop').oninput=e=>{S.crop=+e.target.value;draw()};$('mz').oninput=e=>{S.mz=+e.target.value;draw()};$('auto').onchange=e=>{S.auto=e.target.checked;draw()};
+draw();
+</script></body></html>
